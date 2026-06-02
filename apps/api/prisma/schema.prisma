@@ -1,0 +1,22 @@
+// Prisma schema — Phase 0.
+// Only the datasource + generator and a single temporary placeholder model
+// are defined here so we can verify DB connectivity via `prisma db push`.
+// The real data model (User, Product, Cart, Order, ...) is added in Phase 1.
+
+generator client {
+  provider = "prisma-client-js"
+  // Prisma 7 requires an explicit output path. Generated client is gitignored.
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Prisma 7: the connection URL lives in prisma.config.ts (datasource.url),
+  // not in the schema. The runtime PrismaClient gets an adapter in Phase 3.
+}
+
+// TEMPORARY placeholder — will be removed/replaced in Phase 1.
+model HealthCheck {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+}
