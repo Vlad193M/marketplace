@@ -1,7 +1,6 @@
-// Prisma schema — Phase 0.
-// Only the datasource + generator and a single temporary placeholder model
-// are defined here so we can verify DB connectivity via `prisma db push`.
-// The real data model (User, Product, Cart, Order, ...) is added in Phase 1.
+// Prisma schema — Phase 1 (data model).
+// Money is always stored as Int (cents), never Float.
+// Ids are cuid; createdAt defaults to now(). Foreign keys are indexed.
 
 generator client {
   provider = "prisma-client-js"
@@ -12,11 +11,99 @@ generator client {
 datasource db {
   provider = "postgresql"
   // Prisma 7: the connection URL lives in prisma.config.ts (datasource.url),
-  // not in the schema. The runtime PrismaClient gets an adapter in Phase 3.
+  // not in the schema. The runtime PrismaClient gets a driver adapter.
 }
 
-// TEMPORARY placeholder — will be removed/replaced in Phase 1.
-model HealthCheck {
-  id        String   @id @default(cuid())
-  createdAt DateTime @default(now())
+enum Role {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  CANCELLED
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  password  String
+  name      String
+  role      Role      @default(BUYER)
+  products  Product[] // populated when role = SELLER
+  orders    Order[]
+  cart      Cart?
+  createdAt DateTime  @default(now())
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  products Product[]
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  title       String
+  description String
+  priceCents  Int // money as Int (cents), never Float
+  stock       Int
+  sellerId    String
+  seller      User        @relation(fields: [sellerId], references: [id])
+  categoryId  String
+  category    Category    @relation(fields: [categoryId], references: [id])
+  orderItems  OrderItem[]
+  cartItems   CartItem[]
+  createdAt   DateTime    @default(now())
+
+  @@index([sellerId])
+  @@index([categoryId])
+}
+
+model Cart {
+  id     String     @id @default(cuid())
+  userId String     @unique
+  user   User       @relation(fields: [userId], references: [id])
+  items  CartItem[]
+}
+
+model CartItem {
+  id        String  @id @default(cuid())
+  cartId    String
+  cart      Cart    @relation(fields: [cartId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+
+  // cartId is covered by the leading column of this composite unique index.
+  @@unique([cartId, productId])
+  @@index([productId])
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  buyerId    String
+  buyer      User        @relation(fields: [buyerId], references: [id])
+  status     OrderStatus @default(PENDING)
+  totalCents Int // snapshot of total at purchase time
+  items      OrderItem[]
+  createdAt  DateTime    @default(now())
+
+  @@index([buyerId])
+}
+
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String
+  order          Order   @relation(fields: [orderId], references: [id])
+  productId      String
+  product        Product @relation(fields: [productId], references: [id])
+  quantity       Int
+  unitPriceCents Int // snapshot of unit price at purchase time
+
+  @@index([orderId])
+  @@index([productId])
 }
