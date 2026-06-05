@@ -1,12 +1,18 @@
 import { z } from 'zod';
 
 /**
- * Placeholder schema for Phase 0 — used only to verify that the shared
- * workspace package is correctly linked into both `api` and `web`.
- * Real domain schemas (register, createProduct, addToCart, ...) arrive in Phase 2.
+ * Placeholder schema kept from Phase 0 — still used by `web` to prove the
+ * shared workspace package is linked. Safe to remove once the UI lands.
  */
 export const pingSchema = z.object({
   message: z.string(),
 });
 
 export type Ping = z.infer<typeof pingSchema>;
+
+// Input schemas + inferred types shared between the API (validation) and the
+// web client (form validation / request typing). Single source of truth for
+// the request contract.
+export * from './schemas/auth.js';
+export * from './schemas/product.js';
+export * from './schemas/cart.js';
