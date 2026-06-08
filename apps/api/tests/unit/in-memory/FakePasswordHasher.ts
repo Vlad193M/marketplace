@@ -6,4 +6,10 @@ export class FakePasswordHasher implements IPasswordHasher {
   async hash(plain: string): Promise<string> {
     return `hashed:${plain}`;
   }
+
+  /** Mirrors `hash`: the plaintext matches when its deterministic hash equals
+   * the stored value. */
+  async compare(plain: string, hash: string): Promise<boolean> {
+    return hash === `hashed:${plain}`;
+  }
 }

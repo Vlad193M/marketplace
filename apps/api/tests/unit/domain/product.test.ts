@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { Product } from '../../../src/domain/entities/Product.js';
 import { OutOfStockError, ValidationError } from '../../../src/domain/errors/index.js';
 import { makeProduct } from '../in-memory/index.js';
 

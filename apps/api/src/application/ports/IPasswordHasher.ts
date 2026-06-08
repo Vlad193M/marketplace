@@ -5,4 +5,6 @@
  */
 export interface IPasswordHasher {
   hash(plain: string): Promise<string>;
+  /** Verifies a plaintext password against a previously produced hash. */
+  compare(plain: string, hash: string): Promise<boolean>;
 }

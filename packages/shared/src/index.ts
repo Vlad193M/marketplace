@@ -16,3 +16,7 @@ export type Ping = z.infer<typeof pingSchema>;
 export * from './schemas/auth.js';
 export * from './schemas/product.js';
 export * from './schemas/cart.js';
+
+// Response DTO types — the shape of what the API returns. Shared so the web
+// client never has to redefine the response contract.
+export * from './types/dto.js';

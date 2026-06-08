@@ -24,6 +24,10 @@ export class InMemoryProductRepository implements IProductRepository {
     this.products.set(product.id, product);
   }
 
+  async delete(id: string): Promise<void> {
+    this.products.delete(id);
+  }
+
   /** Test helper: preloads an already-built product. */
   seed(product: Product): Product {
     this.products.set(product.id, product);

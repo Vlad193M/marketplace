@@ -9,6 +9,10 @@ export class InMemoryCategoryRepository implements ICategoryRepository {
     return this.categories.get(id) ?? null;
   }
 
+  async findAll(): Promise<Category[]> {
+    return [...this.categories.values()];
+  }
+
   /** Test helper: preloads a category (accepts an entity or raw props). */
   seed(category: Category | { id: string; name: string }): Category {
     const entity = category instanceof Category ? category : new Category(category);

@@ -10,4 +10,6 @@ export interface IProductRepository {
   list(filter?: ProductListFilter): Promise<Product[]>;
   /** Persists a product (create or update). */
   save(product: Product): Promise<void>;
+  /** Removes a product by id. */
+  delete(id: string): Promise<void>;
 }

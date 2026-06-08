@@ -1,15 +1,31 @@
-// Shared PrismaClient instance.
-// Prisma 7 requires a driver adapter; we use the node-postgres adapter.
-// No repository pattern yet (Phase 1) — this client only powers the seed for now.
+// PrismaClient construction. Prisma 7 requires a driver adapter; we use the
+// node-postgres adapter. Prisma is confined to the infrastructure layer.
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client.js';
+import { PrismaClient, type Prisma } from '../generated/prisma/client.js';
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error('DATABASE_URL is not set');
+/**
+ * A handle the repositories can run against: either the long-lived
+ * PrismaClient or a transaction-scoped client (`Prisma.TransactionClient`)
+ * handed out by `prisma.$transaction`. Both expose the same model delegates,
+ * so a repository written against this type works inside or outside a
+ * transaction unchanged — that is what makes the checkout unit-of-work
+ * (see infrastructure/transaction/PrismaCheckout) drop-in.
+ */
+export type PrismaClientLike = PrismaClient | Prisma.TransactionClient;
+
+/** Builds a PrismaClient bound to a specific connection string. */
+export function createPrismaClient(connectionString: string): PrismaClient {
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 }
 
-const adapter = new PrismaPg({ connectionString });
-
-export const prisma = new PrismaClient({ adapter });
+/** Process-wide client, configured from DATABASE_URL. Used by the seed and the
+ * production server entrypoint. Tests build their own client against the test
+ * schema instead. */
+export const prisma: PrismaClient = (() => {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error('DATABASE_URL is not set');
+  }
+  return createPrismaClient(connectionString);
+})();

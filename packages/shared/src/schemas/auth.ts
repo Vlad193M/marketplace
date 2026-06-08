@@ -16,3 +16,13 @@ export const registerSchema = z.object({
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+/** Input for logging in. Credentials are checked by the API against the stored
+ * bcrypt hash; the rejection message is intentionally generic to avoid leaking
+ * which field was wrong. */
+export const loginSchema = z.object({
+  email: z.email(),
+  password: z.string().min(1, 'Password is required'),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;

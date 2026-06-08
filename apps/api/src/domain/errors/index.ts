@@ -5,3 +5,5 @@ export * from './EmptyCartError.js';
 export * from './OutOfStockError.js';
 export * from './ProductNotFoundError.js';
 export * from './EmailAlreadyInUseError.js';
+export * from './InvalidCredentialsError.js';
+export * from './UnauthorizedError.js';
