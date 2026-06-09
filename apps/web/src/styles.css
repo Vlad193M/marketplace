@@ -1,0 +1,402 @@
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --border: #e2e5ea;
+  --text: #1c2430;
+  --muted: #6b7480;
+  --primary: #2f6fed;
+  --primary-dark: #2459c4;
+  --danger: #c0392b;
+  --success: #1e8e4e;
+  --radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* --- Layout / nav --------------------------------------------------------- */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.85rem 1.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.nav__brand {
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--text);
+}
+.nav__links {
+  display: flex;
+  gap: 1rem;
+}
+.nav__links a.active {
+  font-weight: 600;
+  color: var(--primary-dark);
+}
+.nav__auth {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.nav__user {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.content {
+  max-width: 960px;
+  margin: 1.5rem auto;
+  padding: 0 1.5rem;
+}
+
+/* --- Buttons / badges ----------------------------------------------------- */
+.btn {
+  display: inline-block;
+  padding: 0.5rem 0.95rem;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-size: 0.92rem;
+  cursor: pointer;
+  background: #eef1f5;
+  color: var(--text);
+}
+.btn:hover {
+  text-decoration: none;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn--primary {
+  background: var(--primary);
+  color: #fff;
+}
+.btn--primary:hover {
+  background: var(--primary-dark);
+}
+.btn--ghost {
+  background: transparent;
+  border-color: var(--border);
+}
+.badge {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  font-size: 0.7rem;
+  border-radius: 999px;
+  background: #eef1f5;
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+/* --- States --------------------------------------------------------------- */
+.state {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  margin: 0.75rem 0;
+}
+.state--loading {
+  color: var(--muted);
+}
+.state--empty {
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+}
+.state--error {
+  color: var(--danger);
+  background: #fdecea;
+  border: 1px solid #f5c6c0;
+}
+.state--success {
+  color: var(--success);
+  background: #e7f6ed;
+  border: 1px solid #b6e2c6;
+}
+
+/* --- Catalog grid --------------------------------------------------------- */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.filter,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.filter span,
+.field span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.field--inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: box-shadow 0.15s;
+}
+.card:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+.card__link {
+  display: block;
+  padding: 1rem;
+  color: var(--text);
+}
+.card__link:hover {
+  text-decoration: none;
+}
+.card__title {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+.card__category {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.card__price {
+  margin: 0.4rem 0 0.2rem;
+  font-weight: 700;
+}
+.card__stock {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--success);
+}
+.card__stock--out {
+  color: var(--danger);
+}
+
+/* --- Product detail ------------------------------------------------------- */
+.back-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+.product__category {
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+.product__price {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0.25rem 0;
+}
+.product__stock {
+  color: var(--success);
+}
+.product__stock--out {
+  color: var(--danger);
+}
+.product__description {
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+.product__buy {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+/* --- Forms ---------------------------------------------------------------- */
+.form-page {
+  max-width: 420px;
+  margin: 0 auto;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+.form__row {
+  display: flex;
+  gap: 1rem;
+}
+.form__row .field {
+  flex: 1;
+}
+.form__actions {
+  display: flex;
+  gap: 0.75rem;
+}
+.form-page__alt {
+  text-align: center;
+  margin-top: 1rem;
+  color: var(--muted);
+}
+input,
+select,
+textarea {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  background: #fff;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+.field__error {
+  color: var(--danger);
+}
+
+/* --- Tables (cart / checkout) -------------------------------------------- */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+.table th {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.qty-input {
+  width: 4.5rem;
+}
+.cart__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+.cart__total {
+  font-size: 1.1rem;
+}
+
+/* --- Orders --------------------------------------------------------------- */
+.orders {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.order {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.order__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.order__id {
+  font-weight: 600;
+}
+.order__date {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.order__items {
+  margin: 0.5rem 0;
+  padding-left: 1.1rem;
+  color: var(--text);
+}
+.order__total {
+  font-weight: 700;
+}
+
+/* --- Seller dashboard ----------------------------------------------------- */
+.seller__new,
+.seller__list {
+  margin-top: 1.5rem;
+}
+.seller__products {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.seller__product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+}
+.seller__product--editing {
+  display: block;
+}
+.seller__product-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.seller__product-info span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.seller__product-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.confirmation__actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}

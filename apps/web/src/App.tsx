@@ -1,15 +1,39 @@
-import type { Ping } from '@marketplace/shared';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Layout } from './components/Layout';
+import { ProtectedRoute } from './auth/ProtectedRoute';
+import { CatalogPage } from './pages/CatalogPage';
+import { ProductPage } from './pages/ProductPage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { CartPage } from './pages/CartPage';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { OrdersPage } from './pages/OrdersPage';
+import { SellerDashboardPage } from './pages/SellerDashboardPage';
 
-// Phase 0: render a simple page and use a type from @marketplace/shared
-// to prove the workspace link works end-to-end.
 export function App() {
-  const ping: Ping = { message: 'shared workspace linked' };
-
   return (
-    <main style={{ fontFamily: 'sans-serif', padding: '2rem' }}>
-      <h1>Marketplace</h1>
-      <p>Phase 0 scaffold is up.</p>
-      <p>Shared package says: {ping.message}</p>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        {/* Public */}
+        <Route index element={<CatalogPage />} />
+        <Route path="products/:id" element={<ProductPage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
+
+        {/* Authenticated */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="cart" element={<CartPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="orders" element={<OrdersPage />} />
+        </Route>
+
+        {/* Seller-only */}
+        <Route element={<ProtectedRoute requireSeller />}>
+          <Route path="seller" element={<SellerDashboardPage />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
   );
 }
