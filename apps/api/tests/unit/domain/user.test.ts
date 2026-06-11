@@ -11,7 +11,12 @@ describe('User entity', () => {
   });
 
   it('reports the SELLER role correctly', () => {
-    const user = User.create({ email: 's@test.dev', name: 'S', password: 'hashed', role: 'SELLER' });
+    const user = User.create({
+      email: 's@test.dev',
+      name: 'S',
+      password: 'hashed',
+      role: 'SELLER',
+    });
     expect(user.isSeller()).toBe(true);
     expect(user.isBuyer()).toBe(false);
   });

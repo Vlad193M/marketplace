@@ -99,7 +99,9 @@ export function CartPage() {
           </table>
 
           <div className="cart__footer">
-            <strong className="cart__total">Total: {formatPrice(cart.data?.totalCents ?? 0)}</strong>
+            <strong className="cart__total">
+              Total: {formatPrice(cart.data?.totalCents ?? 0)}
+            </strong>
             <button
               type="button"
               className="btn btn--primary"

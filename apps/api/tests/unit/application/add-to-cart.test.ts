@@ -35,21 +35,21 @@ describe('AddToCartUseCase', () => {
   });
 
   it('throws OutOfStockError when requested quantity exceeds stock', async () => {
-    await expect(
-      useCase.execute('buyer-1', { productId: 'p1', quantity: 6 }),
-    ).rejects.toThrow(OutOfStockError);
+    await expect(useCase.execute('buyer-1', { productId: 'p1', quantity: 6 })).rejects.toThrow(
+      OutOfStockError,
+    );
   });
 
   it('throws OutOfStockError when the cumulative quantity exceeds stock', async () => {
     await useCase.execute('buyer-1', { productId: 'p1', quantity: 4 });
-    await expect(
-      useCase.execute('buyer-1', { productId: 'p1', quantity: 2 }),
-    ).rejects.toThrow(OutOfStockError);
+    await expect(useCase.execute('buyer-1', { productId: 'p1', quantity: 2 })).rejects.toThrow(
+      OutOfStockError,
+    );
   });
 
   it('throws ProductNotFoundError for an unknown product', async () => {
-    await expect(
-      useCase.execute('buyer-1', { productId: 'missing', quantity: 1 }),
-    ).rejects.toThrow(ProductNotFoundError);
+    await expect(useCase.execute('buyer-1', { productId: 'missing', quantity: 1 })).rejects.toThrow(
+      ProductNotFoundError,
+    );
   });
 });

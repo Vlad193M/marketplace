@@ -44,16 +44,16 @@ describe('CreateProductUseCase', () => {
 
   it('rejects an invalid price (<= 0) with ValidationError', async () => {
     const seller = makeSeller();
-    await expect(
-      useCase.execute(seller, { ...validInput, priceCents: 0 }),
-    ).rejects.toThrow(ValidationError);
+    await expect(useCase.execute(seller, { ...validInput, priceCents: 0 })).rejects.toThrow(
+      ValidationError,
+    );
   });
 
   it('rejects negative stock with ValidationError', async () => {
     const seller = makeSeller();
-    await expect(
-      useCase.execute(seller, { ...validInput, stock: -1 }),
-    ).rejects.toThrow(ValidationError);
+    await expect(useCase.execute(seller, { ...validInput, stock: -1 })).rejects.toThrow(
+      ValidationError,
+    );
   });
 
   it('rejects a non-existent category with ValidationError', async () => {

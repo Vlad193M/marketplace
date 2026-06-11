@@ -9,6 +9,7 @@
 **Ролі:** `BUYER` (покупець), `SELLER` (продавець), `ADMIN` (адмін).
 
 **Основні сценарії:**
+
 - Реєстрація/логін, ролі.
 - Продавець: створює/редагує/видаляє свої товари, бачить замовлення на свої товари.
 - Покупець: переглядає каталог, фільтрує, кладе в кошик, оформлює замовлення, бачить історію.
@@ -16,17 +17,17 @@
 
 ## 2. Технологічний стек
 
-| Шар | Технологія |
-|---|---|
-| Монорепо | pnpm workspaces (+ опційно Turborepo для кешу тасок) |
-| Frontend | React + Vite + TypeScript, React Router, TanStack Query, Axios |
-| Backend | Node.js + Express + TypeScript |
-| ORM | Prisma |
-| БД | PostgreSQL у Docker (docker-compose) |
-| Валідація | Zod |
-| Auth | JWT (access token) + bcrypt |
-| Тести | Vitest (юніт — бізнес-логіка), Supertest (кілька інтеграційних) |
-| Якість | ESLint + Prettier |
+| Шар       | Технологія                                                      |
+| --------- | --------------------------------------------------------------- |
+| Монорепо  | pnpm workspaces (+ опційно Turborepo для кешу тасок)            |
+| Frontend  | React + Vite + TypeScript, React Router, TanStack Query, Axios  |
+| Backend   | Node.js + Express + TypeScript                                  |
+| ORM       | Prisma                                                          |
+| БД        | PostgreSQL у Docker (docker-compose)                            |
+| Валідація | Zod                                                             |
+| Auth      | JWT (access token) + bcrypt                                     |
+| Тести     | Vitest (юніт — бізнес-логіка), Supertest (кілька інтеграційних) |
+| Якість    | ESLint + Prettier                                               |
 
 > Чому Vitest, а не Jest: швидший, нативна підтримка TS/ESM, менше конфігу. Для практики — оптимально.
 > Чому pnpm: жорсткі workspace-залежності (фронт не може випадково імпортувати щось із бекенду), економний node_modules через симлінки, зручні фільтри `--filter`.
@@ -108,10 +109,11 @@ marketplace/
 **Як працює `shared`:** у ньому лежать Zod-схеми (напр. `createProductSchema`) і виведені з них типи (`type CreateProductInput = z.infer<...>`). Бекенд імпортує схему в `validate`-middleware, фронт — ту саму схему для валідації форм і тип для пропсів. Залежність прописується як `"@marketplace/shared": "workspace:*"`.
 
 > `pnpm-workspace.yaml` містить просто:
+>
 > ```yaml
 > packages:
->   - "apps/*"
->   - "packages/*"
+>   - 'apps/*'
+>   - 'packages/*'
 > ```
 
 ## 5. Модель даних (ескіз Prisma schema)
@@ -234,11 +236,11 @@ export class CreateOrderUseCase {
       const product = await this.products.findById(item.productId);
       if (!product) throw new ProductNotFoundError(item.productId);
       if (product.stock < item.quantity) throw new OutOfStockError(product.id);
-      product.decreaseStock(item.quantity);          // domain method
+      product.decreaseStock(item.quantity); // domain method
       orderItems.push(OrderItem.create(product, item.quantity)); // snapshots unitPriceCents
       await this.products.save(product);
     }
-    const order = Order.create(buyerId, orderItems);  // computes totalCents
+    const order = Order.create(buyerId, orderItems); // computes totalCents
     await this.orders.save(order);
     await this.carts.clear(buyerId);
     return order;
@@ -282,7 +284,9 @@ describe('CreateOrderUseCase', () => {
 ## 8. Фази виконання
 
 ### Фаза 0 — Інфраструктура та скелет
+
 **Мета:** pnpm-монорепо, Docker з Postgres, Prisma підключена, обидва застосунки стартують.
+
 - Ініціалізувати pnpm-воркспейс: `pnpm-workspace.yaml`, root `package.json`, `tsconfig.base.json`.
 - Створити воркспейси: `apps/api`, `apps/web`, `packages/shared` (кожен зі своїм `package.json` і `name` у форматі `@marketplace/*`).
 - Підключити `shared` як `workspace:*` у `api` та `web`; покласти в нього одну тестову Zod-схему, переконатись, що імпорт працює.
@@ -294,7 +298,9 @@ describe('CreateOrderUseCase', () => {
 **Acceptance:** `pnpm install` з кореня ставить усе; `docker compose up -d` піднімає БД; `pnpm --filter @marketplace/api dev` і `pnpm --filter @marketplace/web dev` працюють; `web` успішно імпортує тип зі `shared`; `prisma studio` відкривається.
 
 ### Фаза 1 — Модель даних
+
 **Мета:** схема, міграції, сід.
+
 - Заповнити `schema.prisma` (розділ 5).
 - `prisma migrate dev --name init`.
 - `seed.ts`: кілька категорій, 2 продавці, 5–10 товарів, 1 покупець.
@@ -302,7 +308,9 @@ describe('CreateOrderUseCase', () => {
 **Acceptance:** міграція проходить; `prisma db seed` наповнює БД; видно дані в Prisma Studio.
 
 ### Фаза 2 — Domain + Application + ТЕСТИ
+
 **Мета:** уся бізнес-логіка + юніт-тести (БД не потрібна).
+
 - Сутності `domain/`: `Product`, `Cart`, `Order`, `OrderItem`, `User` з методами (`decreaseStock`, розрахунки).
 - Помилки домену в `domain/errors/`.
 - Інтерфейси репозиторіїв у `application/ports/`.
@@ -314,7 +322,9 @@ describe('CreateOrderUseCase', () => {
 **Acceptance:** `pnpm --filter @marketplace/api test` зелений; покриття domain+application ≥ 80% (`vitest --coverage`).
 
 ### Фаза 3 — Infrastructure + API
+
 **Мета:** Prisma-реалізації репозиторіїв і HTTP-шар.
+
 - `PrismaXxxRepository` для кожного інтерфейсу.
 - JWT + bcrypt в `infrastructure/auth/`.
 - Контролери (тонкі) + роути.
@@ -325,7 +335,9 @@ describe('CreateOrderUseCase', () => {
 **Acceptance:** ручний прохід через REST (Postman/Thunder) працює; інтеграційні тести зелені; помилки домену повертають коректні статуси (404/403/409/400).
 
 ### Фаза 4 — Frontend
+
 **Мета:** робочий UI під усі сценарії.
+
 - `AuthContext` + захищені роути.
 - Axios-клієнт з токеном; хуки TanStack Query; типи запитів/відповідей і валідація форм — зі `@marketplace/shared`.
 - Сторінки: Login/Register, Каталог (з фільтром за категорією), Товар, Кошик, Checkout, Мої замовлення, Кабінет продавця (CRUD товарів).
@@ -334,6 +346,7 @@ describe('CreateOrderUseCase', () => {
 **Acceptance:** повний шлях покупця (логін → каталог → кошик → замовлення) і продавця (логін → створити товар → побачити в каталозі) проходить у браузері.
 
 ### Фаза 5 — Поліш і документація
+
 - `README.md`: як запустити (docker + міграції + seed + dev), опис архітектури, скріншоти.
 - Перевірити lint/format на обох частинах.
 - Прогнати всі тести, зафіксувати coverage.

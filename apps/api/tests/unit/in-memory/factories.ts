@@ -3,13 +3,15 @@ import { User } from '../../../src/domain/entities/User.js';
 import type { Role } from '../../../src/domain/entities/User.js';
 
 /** Builds a User with sensible defaults; override any field via `overrides`. */
-export function makeUser(overrides: Partial<{
-  id: string;
-  email: string;
-  name: string;
-  password: string;
-  role: Role;
-}> = {}): User {
+export function makeUser(
+  overrides: Partial<{
+    id: string;
+    email: string;
+    name: string;
+    password: string;
+    role: Role;
+  }> = {},
+): User {
   return User.create({
     id: overrides.id ?? 'user-1',
     email: overrides.email ?? 'user@marketplace.test',
@@ -20,7 +22,12 @@ export function makeUser(overrides: Partial<{
 }
 
 export function makeSeller(overrides: Parameters<typeof makeUser>[0] = {}): User {
-  return makeUser({ id: 'seller-1', email: 'seller@marketplace.test', ...overrides, role: 'SELLER' });
+  return makeUser({
+    id: 'seller-1',
+    email: 'seller@marketplace.test',
+    ...overrides,
+    role: 'SELLER',
+  });
 }
 
 export function makeBuyer(overrides: Parameters<typeof makeUser>[0] = {}): User {
@@ -28,15 +35,17 @@ export function makeBuyer(overrides: Parameters<typeof makeUser>[0] = {}): User 
 }
 
 /** Builds a Product with sensible defaults; override any field via `overrides`. */
-export function makeProduct(overrides: Partial<{
-  id: string;
-  title: string;
-  description: string;
-  priceCents: number;
-  stock: number;
-  sellerId: string;
-  categoryId: string;
-}> = {}): Product {
+export function makeProduct(
+  overrides: Partial<{
+    id: string;
+    title: string;
+    description: string;
+    priceCents: number;
+    stock: number;
+    sellerId: string;
+    categoryId: string;
+  }> = {},
+): Product {
   return Product.create({
     id: overrides.id ?? 'product-1',
     title: overrides.title ?? 'Test Product',

@@ -74,10 +74,7 @@ export function RegisterPage() {
         </label>
         <label className="field">
           <span>Account type</span>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as 'BUYER' | 'SELLER')}
-          >
+          <select value={role} onChange={(e) => setRole(e.target.value as 'BUYER' | 'SELLER')}>
             <option value="BUYER">Buyer</option>
             <option value="SELLER">Seller</option>
           </select>

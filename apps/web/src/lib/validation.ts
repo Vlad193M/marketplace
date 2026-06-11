@@ -1,8 +1,6 @@
 export type FieldErrors = Record<string, string>;
 
-export type ValidationResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; errors: FieldErrors };
+export type ValidationResult<T> = { ok: true; data: T } | { ok: false; errors: FieldErrors };
 
 /**
  * Minimal structural view of a Zod schema's `safeParse`, so this helper can

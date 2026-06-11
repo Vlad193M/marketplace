@@ -1,10 +1,4 @@
-import type {
-  UserDto,
-  ProductDto,
-  CategoryDto,
-  CartDto,
-  OrderDto,
-} from '@marketplace/shared';
+import type { UserDto, ProductDto, CategoryDto, CartDto, OrderDto } from '@marketplace/shared';
 import type { User } from '../../domain/entities/User.js';
 import type { Product } from '../../domain/entities/Product.js';
 import type { Category } from '../../domain/entities/Category.js';

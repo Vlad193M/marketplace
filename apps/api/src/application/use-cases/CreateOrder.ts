@@ -10,12 +10,13 @@ import type { ICartRepository } from '../ports/ICartRepository.js';
  * checks every item is still in stock, snapshots prices onto order items,
  * decrements stock, persists the order and clears the cart.
  *
- * ATOMICITY: in Phase 3 the entire body below will be wrapped in a single
- * Prisma interactive transaction in the infrastructure layer, so that stock
- * decrement, order persistence and cart clearing either all commit or all roll
- * back. The logic here is deliberately one linear sequence (load → mutate →
- * save) with no early partial commits, so wrapping it in a transaction boundary
- * is mechanical and requires no restructuring.
+ * ATOMICITY: the entire body below runs inside a single Prisma interactive
+ * transaction, opened in the infrastructure layer (see
+ * `infrastructure/transaction/PrismaCheckout`), so that stock decrement, order
+ * persistence and cart clearing either all commit or all roll back. The logic
+ * here is deliberately one linear sequence (load → mutate → save) with no early
+ * partial commits, which is what lets the transaction boundary live entirely in
+ * infrastructure without any `tx` handle leaking into this layer.
  */
 export class CreateOrderUseCase {
   constructor(

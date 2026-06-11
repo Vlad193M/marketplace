@@ -33,9 +33,9 @@ describe('UpdateCartItemUseCase', () => {
   });
 
   it('throws OutOfStockError when the new quantity exceeds stock', async () => {
-    await expect(
-      useCase.execute('buyer-1', { productId: 'p1', quantity: 99 }),
-    ).rejects.toThrow(OutOfStockError);
+    await expect(useCase.execute('buyer-1', { productId: 'p1', quantity: 99 })).rejects.toThrow(
+      OutOfStockError,
+    );
   });
 
   it('throws ProductNotFoundError when the item is not in the cart', async () => {

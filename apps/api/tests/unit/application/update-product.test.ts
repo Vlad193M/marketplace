@@ -35,16 +35,16 @@ describe('UpdateProductUseCase', () => {
 
   it('throws ForbiddenError when a different seller tries to update it', async () => {
     const stranger = makeSeller({ id: 'someone-else' });
-    await expect(
-      useCase.execute(stranger, 'p1', { priceCents: 2500 }),
-    ).rejects.toThrow(ForbiddenError);
+    await expect(useCase.execute(stranger, 'p1', { priceCents: 2500 })).rejects.toThrow(
+      ForbiddenError,
+    );
   });
 
   it('throws ProductNotFoundError for an unknown product', async () => {
     const owner = makeSeller({ id: 'owner' });
-    await expect(
-      useCase.execute(owner, 'missing', { priceCents: 2500 }),
-    ).rejects.toThrow(ProductNotFoundError);
+    await expect(useCase.execute(owner, 'missing', { priceCents: 2500 })).rejects.toThrow(
+      ProductNotFoundError,
+    );
   });
 
   it('rejects an invalid price with ValidationError', async () => {
@@ -54,8 +54,8 @@ describe('UpdateProductUseCase', () => {
 
   it('rejects an unknown category with ValidationError', async () => {
     const owner = makeSeller({ id: 'owner' });
-    await expect(
-      useCase.execute(owner, 'p1', { categoryId: 'nope' }),
-    ).rejects.toThrow(ValidationError);
+    await expect(useCase.execute(owner, 'p1', { categoryId: 'nope' })).rejects.toThrow(
+      ValidationError,
+    );
   });
 });
