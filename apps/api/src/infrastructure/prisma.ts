@@ -16,7 +16,15 @@ export type PrismaClientLike = PrismaClient | Prisma.TransactionClient;
 
 /** Builds a PrismaClient bound to a specific connection string. */
 export function createPrismaClient(connectionString: string): PrismaClient {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  // The pg driver adapter does not read the `?schema=` part of the URL (only
+  // the Prisma CLI does), so we parse it out and pass it to PrismaPg, which
+  // sets the connection's search_path. Without this every client would talk to
+  // `public`, and the integration tests (schema=test) would run against the dev
+  // data and wipe the seed.
+  const schema = new URL(connectionString).searchParams.get('schema') ?? undefined;
+  return new PrismaClient({
+    adapter: new PrismaPg({ connectionString }, schema ? { schema } : undefined),
+  });
 }
 
 /** Process-wide client, configured from DATABASE_URL. Used by the seed and the
