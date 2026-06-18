@@ -1,0 +1,5 @@
+# Normalize line endings: store text as LF in the repo and check it out as LF
+# on every platform. This keeps a fresh Windows clone (where Git's default
+# core.autocrlf=true would otherwise produce CRLF) consistent with Prettier's
+# `endOfLine: "lf"`, so `pnpm format:check` passes out of the box.
+* text=auto eol=lf
