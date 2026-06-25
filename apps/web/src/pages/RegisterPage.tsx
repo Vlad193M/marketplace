@@ -40,7 +40,10 @@ export function RegisterPage() {
 
   return (
     <div className="form-page">
-      <h1>Create an account</h1>
+      <div className="form-page__head">
+        <h1>Join Market Hall</h1>
+        <p>Create an account to buy, or to sell your own goods.</p>
+      </div>
       <form className="form" onSubmit={handleSubmit} noValidate>
         {serverError && (
           <p className="state state--error" role="alert">

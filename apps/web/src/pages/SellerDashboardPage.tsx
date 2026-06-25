@@ -3,9 +3,13 @@ import type { CreateProductInput, ProductDto } from '@marketplace/shared';
 import { useCategories } from '../api/products';
 import { useMyProducts } from '../api/seller';
 import { useCreateProduct, useUpdateProduct, useDeleteProduct } from '../api/products';
+import { useAddProductImage } from '../api/productImages';
 import { getErrorMessage } from '../api/client';
 import { formatPrice } from '../lib/format';
+import { resolveImageUrl } from '../lib/images';
 import { ProductForm } from '../components/ProductForm';
+import { NewProductImages, type StagedImage } from '../components/NewProductImages';
+import { ProductImagesEditor } from '../components/ProductImagesEditor';
 import { Loading, ErrorState, EmptyState } from '../components/states';
 
 export function SellerDashboardPage() {
@@ -14,17 +18,44 @@ export function SellerDashboardPage() {
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
   const deleteProduct = useDeleteProduct();
+  const addImage = useAddProductImage();
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Photos staged in the create form, uploaded once the product exists.
+  const [newImages, setNewImages] = useState<StagedImage[]>([]);
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const [uploadingImages, setUploadingImages] = useState(false);
+
   const categories = categoriesQuery.data ?? [];
+
+  const resetStaged = () => {
+    newImages.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+    setNewImages([]);
+    setUploadProgress({});
+    setUploadingImages(false);
+  };
 
   const handleCreate = async (input: CreateProductInput) => {
     setError(null);
     try {
-      await createProduct.mutateAsync(input);
+      const product = await createProduct.mutateAsync(input);
+      // Upload staged photos in order; the first becomes the cover automatically.
+      if (newImages.length > 0) {
+        setUploadingImages(true);
+        for (const staged of newImages) {
+          await addImage.mutateAsync({
+            productId: product.id,
+            file: staged.file,
+            onProgress: (percent) =>
+              setUploadProgress((prev) => ({ ...prev, [staged.key]: percent })),
+          });
+        }
+      }
+      resetStaged();
     } catch (err) {
+      setUploadingImages(false);
       setError(getErrorMessage(err, 'Could not create product'));
     }
   };
@@ -63,12 +94,24 @@ export function SellerDashboardPage() {
         {categoriesQuery.isLoading ? (
           <Loading label="Loading categories…" />
         ) : (
-          <ProductForm
-            categories={categories}
-            submitLabel="Create product"
-            submitting={createProduct.isPending}
-            onSubmit={handleCreate}
-          />
+          <>
+            <ProductForm
+              categories={categories}
+              submitLabel="Create product"
+              submitting={createProduct.isPending || uploadingImages}
+              onSubmit={handleCreate}
+            />
+            <div className="seller__photos">
+              <h3 className="seller__photos-head">Photos</h3>
+              <NewProductImages
+                value={newImages}
+                onChange={setNewImages}
+                progressByKey={uploadProgress}
+                uploading={uploadingImages}
+                onError={setError}
+              />
+            </div>
+          </>
         )}
       </div>
 
@@ -100,14 +143,29 @@ export function SellerDashboardPage() {
                     onSubmit={(input) => handleUpdate(product.id, input)}
                     onCancel={() => setEditingId(null)}
                   />
+                  <div className="seller__photos">
+                    <h4 className="seller__photos-head">Photos</h4>
+                    <ProductImagesEditor productId={product.id} images={product.images} />
+                  </div>
                 </li>
               ) : (
                 <li key={product.id} className="seller__product">
                   <div className="seller__product-info">
-                    <strong>{product.title}</strong>
-                    <span>{product.category?.name ?? 'Uncategorized'}</span>
-                    <span>{formatPrice(product.priceCents)}</span>
-                    <span>{product.stock} in stock</span>
+                    <div className="seller__product-thumb">
+                      {product.coverImageUrl ? (
+                        <img src={resolveImageUrl(product.coverImageUrl)} alt="" />
+                      ) : (
+                        <span className="seller__product-thumb-empty">No photo</span>
+                      )}
+                    </div>
+                    <div className="seller__product-meta">
+                      <strong>{product.title}</strong>
+                      <span className="eyebrow">{product.category?.name ?? 'Uncategorized'}</span>
+                      <span className="price">
+                        {formatPrice(product.priceCents)} · {product.stock} in stock ·{' '}
+                        {product.images.length} photo{product.images.length === 1 ? '' : 's'}
+                      </span>
+                    </div>
                   </div>
                   <div className="seller__product-actions">
                     <button

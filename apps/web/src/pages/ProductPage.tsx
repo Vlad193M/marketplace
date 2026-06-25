@@ -4,8 +4,9 @@ import { useProduct } from '../api/products';
 import { useAddToCart } from '../api/cart';
 import { useAuth } from '../auth/AuthContext';
 import { getErrorMessage } from '../api/client';
-import { formatPrice } from '../lib/format';
 import { Loading, ErrorState, EmptyState } from '../components/states';
+import { PriceTag } from '../components/PriceTag';
+import { ProductGallery } from '../components/ProductGallery';
 
 export function ProductPage() {
   const { id = '' } = useParams();
@@ -50,46 +51,55 @@ export function ProductPage() {
   };
 
   return (
-    <article className="product">
+    <article>
       <Link to="/" className="back-link">
         ← Back to catalog
       </Link>
-      <h1>{item.title}</h1>
-      <p className="product__category">{item.category?.name ?? 'Uncategorized'}</p>
-      <p className="product__price">{formatPrice(item.priceCents)}</p>
-      <p className={`product__stock ${outOfStock ? 'product__stock--out' : ''}`}>
-        {outOfStock ? 'Out of stock' : `${item.stock} in stock`}
-      </p>
-      <p className="product__description">{item.description}</p>
+      <div className="product">
+        <div className="product__main">
+          <ProductGallery images={item.images} title={item.title} />
+          <p className="eyebrow product__category">{item.category?.name ?? 'Uncategorized'}</p>
+          <h1>{item.title}</h1>
+          <p className="product__description">{item.description}</p>
+        </div>
 
-      <div className="product__buy">
-        <label className="field field--inline">
-          <span>Quantity</span>
-          <input
-            type="number"
-            min={1}
-            max={item.stock}
-            value={quantity}
-            disabled={outOfStock}
-            onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
-          />
-        </label>
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={handleAdd}
-          disabled={outOfStock || addToCart.isPending}
-        >
-          {addToCart.isPending ? 'Adding…' : 'Add to cart'}
-        </button>
+        <aside className="product__panel">
+          <PriceTag priceCents={item.priceCents} size="lg" />
+          <p className={`product__stock ${outOfStock ? 'product__stock--out' : ''}`}>
+            {outOfStock ? 'Out of stock' : `${item.stock} in stock`}
+          </p>
+
+          <div className="product__buy">
+            <label className="field">
+              <span>Quantity</span>
+              <input
+                type="number"
+                min={1}
+                max={item.stock}
+                value={quantity}
+                disabled={outOfStock}
+                onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+                className="qty-input"
+              />
+            </label>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={handleAdd}
+              disabled={outOfStock || addToCart.isPending}
+            >
+              {addToCart.isPending ? 'Adding…' : 'Add to cart'}
+            </button>
+          </div>
+
+          {feedback && <p className="state state--success">{feedback}</p>}
+          {error && (
+            <p className="state state--error" role="alert">
+              {error}
+            </p>
+          )}
+        </aside>
       </div>
-
-      {feedback && <p className="state state--success">{feedback}</p>}
-      {error && (
-        <p className="state state--error" role="alert">
-          {error}
-        </p>
-      )}
     </article>
   );
 }

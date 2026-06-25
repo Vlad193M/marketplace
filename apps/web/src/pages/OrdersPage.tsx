@@ -19,10 +19,11 @@ export function OrdersPage() {
     return (
       <section>
         <h1>My orders</h1>
-        <EmptyState message="You have not placed any orders yet." />
-        <Link to="/" className="btn btn--primary">
-          Browse catalog
-        </Link>
+        <EmptyState message="No orders yet — your receipts will show up here.">
+          <Link to="/" className="btn btn--primary">
+            Browse catalog
+          </Link>
+        </EmptyState>
       </section>
     );
   }
@@ -34,19 +35,23 @@ export function OrdersPage() {
         {orders.data.map((order) => (
           <li key={order.id} className="order">
             <header className="order__head">
-              <span className="order__id">Order {order.id}</span>
-              <span className="badge">{order.status}</span>
+              <span className="order__id">#{order.id}</span>
+              <span className="badge badge--brand">{order.status}</span>
               <span className="order__date">{formatDate(order.createdAt)}</span>
             </header>
             <ul className="order__items">
               {order.items.map((item) => (
                 <li key={item.productId}>
-                  {item.quantity} × {productsById.get(item.productId)?.title ?? item.productId} —{' '}
-                  {formatPrice(item.lineTotalCents)}
+                  <span>
+                    {item.quantity} × {productsById.get(item.productId)?.title ?? item.productId}
+                  </span>
+                  <span className="num">{formatPrice(item.lineTotalCents)}</span>
                 </li>
               ))}
             </ul>
-            <footer className="order__total">Total: {formatPrice(order.totalCents)}</footer>
+            <footer className="order__total">
+              Total <span className="num">{formatPrice(order.totalCents)}</span>
+            </footer>
           </li>
         ))}
       </ul>

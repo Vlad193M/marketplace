@@ -2,11 +2,37 @@
 // Idempotent (re-runnable): users/categories are upserted by their unique
 // fields, products by a stable explicit id. Passwords are bcrypt-hashed so the
 // seeded accounts can actually log in once auth lands (Phase 3).
+import { access, mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import bcryptjs from 'bcryptjs';
 import { prisma } from '../src/infrastructure/prisma.js';
 
 // Same plaintext password for every seeded account (local/dev only).
 const SEED_PASSWORD = 'Password123!';
+
+// Curated, hand-verified Unsplash photos that actually depict each product
+// (cover first). Downloaded into the uploads dir as real files at seed time, so
+// the catalog shows on-topic images and the running app serves them from disk
+// (no external dependency after seeding).
+const SEED_PRODUCT_PHOTOS: Record<string, string[]> = {
+  'seed-product-headphones': ['1505740420928-5e560c06d30e', '1583394838336-acd977736f90'],
+  'seed-product-keyboard': ['1618384887929-16ec33fab9ef', '1587829741301-dc798b83add3'],
+  'seed-product-charger': ['1600490722773-35753aea6332', '1615526675159-e248c3021d3f'],
+  'seed-product-clean-architecture': ['1512820790803-83ca734da794', '1544716278-ca5e3f4abd8c'],
+  'seed-product-pragmatic-programmer': ['1544716278-ca5e3f4abd8c', '1512820790803-83ca734da794'],
+  'seed-product-water-bottle': ['1602143407151-7111542de6e8'],
+  'seed-product-yoga-mat': ['1601925260368-ae2f83cf8b7f', '1518611012118-696072aa579a'],
+  'seed-product-building-blocks': ['1596461404969-9ae70f2830c1', '1560859251-d563a49c5e4a'],
+};
+
+async function fileExists(filePath: string): Promise<boolean> {
+  try {
+    await access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function main(): Promise<void> {
   const passwordHash = await bcryptjs.hash(SEED_PASSWORD, 10);
@@ -147,8 +173,56 @@ async function main(): Promise<void> {
     });
   }
 
+  // --- Product images -------------------------------------------------------
+  // Download each product's curated photos (see SEED_PRODUCT_PHOTOS) into the
+  // uploads dir as real files, then point ProductImage rows at the served
+  // /uploads/<key> path. Idempotent: files are only fetched if missing, rows are
+  // upserted by a stable id, and stale rows (from a previous photo set) are
+  // pruned. The first photo of each product is the cover.
+  const uploadsDir = path.resolve(process.env.UPLOADS_DIR ?? 'uploads');
+  await mkdir(uploadsDir, { recursive: true });
+
+  let imageCount = 0;
+  for (const product of products) {
+    const photoIds = SEED_PRODUCT_PHOTOS[product.id] ?? [];
+    const keepIds: string[] = [];
+
+    for (let n = 0; n < photoIds.length; n++) {
+      const fileName = `seed-${product.id}-${n}.jpg`;
+      const filePath = path.join(uploadsDir, fileName);
+      if (!(await fileExists(filePath))) {
+        const source = `https://images.unsplash.com/photo-${photoIds[n]}?w=800&h=800&fit=crop&q=80`;
+        const response = await fetch(source);
+        if (!response.ok) {
+          throw new Error(`Failed to download seed photo ${photoIds[n]}: HTTP ${response.status}`);
+        }
+        await writeFile(filePath, Buffer.from(await response.arrayBuffer()));
+      }
+
+      const rowId = `${product.id}-img-${n}`;
+      keepIds.push(rowId);
+      const data = {
+        storageKey: fileName,
+        url: `/uploads/${fileName}`,
+        position: n,
+        isCover: n === 0,
+      };
+      await prisma.productImage.upsert({
+        where: { id: rowId },
+        update: data,
+        create: { id: rowId, productId: product.id, ...data },
+      });
+      imageCount++;
+    }
+
+    // Remove any leftover rows from a previous (larger) photo set.
+    await prisma.productImage.deleteMany({
+      where: { productId: product.id, id: { notIn: keepIds } },
+    });
+  }
+
   console.log(
-    `Seed complete: ${categoryNames.length} categories, 3 users, ${products.length} products.`,
+    `Seed complete: ${categoryNames.length} categories, 3 users, ${products.length} products, ${imageCount} images.`,
   );
 }
 

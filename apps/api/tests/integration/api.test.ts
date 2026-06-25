@@ -80,9 +80,36 @@ describe('Products', () => {
 
     const listRes = await request(app).get('/products');
     expect(listRes.status).toBe(200);
-    const titles = listRes.body.map((p: { id: string; title: string }) => p.title);
+    expect(listRes.body).toMatchObject({ page: 1, total: 1 });
+    const titles = listRes.body.items.map((p: { id: string; title: string }) => p.title);
     expect(titles).toContain('Wireless Mouse');
-    expect(listRes.body.some((p: { id: string }) => p.id === productId)).toBe(true);
+    expect(listRes.body.items.some((p: { id: string }) => p.id === productId)).toBe(true);
+  });
+
+  it('filters the catalog by category', async () => {
+    const sellerToken = await register('SELLER', 'seller@test.dev');
+    await createProduct(sellerToken, { title: 'In Category' });
+    const otherCategoryId = await seedCategory(prisma, 'Books');
+
+    const matchRes = await request(app).get('/products').query({ categoryId });
+    expect(matchRes.status).toBe(200);
+    expect(matchRes.body.total).toBe(1);
+    expect(matchRes.body.items[0].title).toBe('In Category');
+
+    const emptyRes = await request(app).get('/products').query({ categoryId: otherCategoryId });
+    expect(emptyRes.body.total).toBe(0);
+    expect(emptyRes.body.items).toEqual([]);
+  });
+
+  it('searches the catalog by keyword (case-insensitive)', async () => {
+    const sellerToken = await register('SELLER', 'seller@test.dev');
+    await createProduct(sellerToken, { title: 'Wireless Mouse' });
+    await createProduct(sellerToken, { title: 'Mechanical Keyboard' });
+
+    const res = await request(app).get('/products').query({ q: 'wireless' });
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(1);
+    expect(res.body.items.map((p: { title: string }) => p.title)).toEqual(['Wireless Mouse']);
   });
 
   it("updating another seller's product is forbidden (403)", async () => {
@@ -94,6 +121,97 @@ describe('Products', () => {
       .put(`/products/${productId}`)
       .set('Authorization', auth(sellerB))
       .send({ priceCents: 9999 });
+
+    expect(res.status).toBe(403);
+  });
+});
+
+describe('Product images', () => {
+  // A 1x1 transparent PNG, enough for multer to accept and the domain to validate.
+  const pngBytes = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    'base64',
+  );
+
+  it('uploads images that then appear on the product and catalog', async () => {
+    const sellerToken = await register('SELLER', 'seller@test.dev');
+    const productId = await createProduct(sellerToken, { title: 'Walnut Board' });
+
+    const uploadRes = await request(app)
+      .post(`/products/${productId}/images`)
+      .set('Authorization', auth(sellerToken))
+      .attach('images', pngBytes, { filename: 'a.png', contentType: 'image/png' })
+      .attach('images', pngBytes, { filename: 'b.png', contentType: 'image/png' });
+
+    expect(uploadRes.status).toBe(201);
+    expect(uploadRes.body.images).toHaveLength(2);
+    expect(uploadRes.body.images[0].isCover).toBe(true);
+    expect(uploadRes.body.coverImageUrl).toBe(uploadRes.body.images[0].url);
+
+    // The cover surfaces in the public catalog response.
+    const listRes = await request(app).get('/products');
+    const card = listRes.body.items.find((p: { id: string }) => p.id === productId);
+    expect(card.coverImageUrl).toBeTruthy();
+    expect(card.images).toHaveLength(2);
+
+    // And the file is actually served from the static /uploads route.
+    const fileRes = await request(app).get(uploadRes.body.coverImageUrl);
+    expect(fileRes.status).toBe(200);
+  });
+
+  it('supports the full flow over HTTP: reorder, set cover, then delete', async () => {
+    const sellerToken = await register('SELLER', 'seller@test.dev');
+    const productId = await createProduct(sellerToken);
+
+    const uploaded = await request(app)
+      .post(`/products/${productId}/images`)
+      .set('Authorization', auth(sellerToken))
+      .attach('images', pngBytes, { filename: 'a.png', contentType: 'image/png' })
+      .attach('images', pngBytes, { filename: 'b.png', contentType: 'image/png' })
+      .attach('images', pngBytes, { filename: 'c.png', contentType: 'image/png' });
+    expect(uploaded.status).toBe(201);
+    const [first, second, third] = uploaded.body.images as { id: string }[];
+
+    // Reorder to [c, a, b].
+    const reordered = await request(app)
+      .patch(`/products/${productId}/images/reorder`)
+      .set('Authorization', auth(sellerToken))
+      .send({ imageIds: [third.id, first.id, second.id] });
+    expect(reordered.status).toBe(200);
+    expect(reordered.body.images.map((i: { id: string }) => i.id)).toEqual([
+      third.id,
+      first.id,
+      second.id,
+    ]);
+
+    // Make the second image the cover.
+    const covered = await request(app)
+      .patch(`/products/${productId}/images/${second.id}/cover`)
+      .set('Authorization', auth(sellerToken));
+    expect(covered.status).toBe(200);
+    expect(covered.body.coverImageUrl).toBe(
+      covered.body.images.find((i: { id: string }) => i.id === second.id).url,
+    );
+
+    // Delete the cover; another image is promoted, keeping exactly one cover.
+    const deleted = await request(app)
+      .delete(`/products/${productId}/images/${second.id}`)
+      .set('Authorization', auth(sellerToken));
+    expect(deleted.status).toBe(200);
+    expect(deleted.body.images).toHaveLength(2);
+    expect(deleted.body.images.filter((i: { isCover: boolean }) => i.isCover)).toHaveLength(1);
+    expect(deleted.body.coverImageUrl).toBeTruthy();
+  });
+
+  it("a non-owner cannot upload images to someone else's product (403)", async () => {
+    const sellerA = await register('SELLER', 'seller-a@test.dev');
+    const sellerB = await register('SELLER', 'seller-b@test.dev');
+    const productId = await createProduct(sellerA);
+
+    const res = await request(app)
+      .post(`/products/${productId}/images`)
+      .set('Authorization', auth(sellerB))
+      .attach('images', pngBytes, { filename: 'a.png', contentType: 'image/png' });
 
     expect(res.status).toBe(403);
   });

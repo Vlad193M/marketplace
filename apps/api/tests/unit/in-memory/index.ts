@@ -1,5 +1,7 @@
 export * from './InMemoryUserRepository.js';
 export * from './InMemoryProductRepository.js';
+export * from './InMemoryProductImageRepository.js';
+export * from './FakeFileStorage.js';
 export * from './InMemoryCartRepository.js';
 export * from './InMemoryOrderRepository.js';
 export * from './InMemoryCategoryRepository.js';

@@ -43,7 +43,10 @@ export function LoginPage() {
 
   return (
     <div className="form-page">
-      <h1>Log in</h1>
+      <div className="form-page__head">
+        <h1>Welcome back</h1>
+        <p>Log in to your Market Hall account.</p>
+      </div>
       <form className="form" onSubmit={handleSubmit} noValidate>
         {serverError && (
           <p className="state state--error" role="alert">

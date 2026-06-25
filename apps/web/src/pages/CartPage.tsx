@@ -42,65 +42,66 @@ export function CartPage() {
       )}
 
       {items.length === 0 ? (
-        <>
-          <EmptyState message="Your cart is empty." />
+        <EmptyState message="Your cart is empty — find something worth tagging.">
           <Link to="/" className="btn btn--primary">
             Browse catalog
           </Link>
-        </>
+        </EmptyState>
       ) : (
         <>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Unit price</th>
-                <th>Quantity</th>
-                <th>Line total</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const product = productsById.get(item.productId);
-                const maxStock = product?.stock ?? item.quantity;
-                return (
-                  <tr key={item.productId}>
-                    <td>{product?.title ?? item.productId}</td>
-                    <td>{formatPrice(item.unitPriceCents)}</td>
-                    <td>
-                      <input
-                        type="number"
-                        min={1}
-                        max={maxStock}
-                        value={item.quantity}
-                        disabled={updateItem.isPending}
-                        onChange={(e) =>
-                          changeQuantity(item.productId, Math.max(1, Number(e.target.value) || 1))
-                        }
-                        className="qty-input"
-                      />
-                    </td>
-                    <td>{formatPrice(item.lineTotalCents)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn--ghost"
-                        disabled={updateItem.isPending}
-                        onClick={() => changeQuantity(item.productId, 0)}
-                      >
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th className="num">Unit price</th>
+                  <th>Quantity</th>
+                  <th className="num">Line total</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => {
+                  const product = productsById.get(item.productId);
+                  const maxStock = product?.stock ?? item.quantity;
+                  return (
+                    <tr key={item.productId}>
+                      <td>{product?.title ?? item.productId}</td>
+                      <td className="num">{formatPrice(item.unitPriceCents)}</td>
+                      <td>
+                        <input
+                          type="number"
+                          min={1}
+                          max={maxStock}
+                          value={item.quantity}
+                          disabled={updateItem.isPending}
+                          onChange={(e) =>
+                            changeQuantity(item.productId, Math.max(1, Number(e.target.value) || 1))
+                          }
+                          className="qty-input"
+                        />
+                      </td>
+                      <td className="num">{formatPrice(item.lineTotalCents)}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn--ghost"
+                          disabled={updateItem.isPending}
+                          onClick={() => changeQuantity(item.productId, 0)}
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
           <div className="cart__footer">
             <strong className="cart__total">
-              Total: {formatPrice(cart.data?.totalCents ?? 0)}
+              Total <span className="num">{formatPrice(cart.data?.totalCents ?? 0)}</span>
             </strong>
             <button
               type="button"

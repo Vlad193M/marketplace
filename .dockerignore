@@ -1,0 +1,18 @@
+# Keep the build context small and force a clean install/generate in the image.
+**/node_modules
+**/dist
+**/build
+**/generated
+*.tsbuildinfo
+
+# Uploaded files belong in the named volume, not the image.
+apps/api/uploads/*
+
+# VCS / local
+.git
+.gitignore
+*.log
+**/.env
+**/.env.*
+!**/.env.example
+coverage/

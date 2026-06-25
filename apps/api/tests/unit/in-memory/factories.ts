@@ -1,4 +1,5 @@
 import { Product } from '../../../src/domain/entities/Product.js';
+import { ProductImage } from '../../../src/domain/entities/ProductImage.js';
 import { User } from '../../../src/domain/entities/User.js';
 import type { Role } from '../../../src/domain/entities/User.js';
 
@@ -54,5 +55,27 @@ export function makeProduct(
     stock: overrides.stock ?? 10,
     sellerId: overrides.sellerId ?? 'seller-1',
     categoryId: overrides.categoryId ?? 'category-1',
+  });
+}
+
+/** Builds a ProductImage with sensible defaults; override any field via `overrides`. */
+export function makeProductImage(
+  overrides: Partial<{
+    id: string;
+    productId: string;
+    storageKey: string;
+    url: string;
+    position: number;
+    isCover: boolean;
+  }> = {},
+): ProductImage {
+  const id = overrides.id ?? 'image-1';
+  return ProductImage.create({
+    id,
+    productId: overrides.productId ?? 'product-1',
+    storageKey: overrides.storageKey ?? `key-${id}`,
+    url: overrides.url ?? `/uploads/key-${id}`,
+    position: overrides.position ?? 0,
+    isCover: overrides.isCover ?? false,
   });
 }

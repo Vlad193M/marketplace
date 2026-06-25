@@ -14,6 +14,8 @@ export interface AppConfig {
   jwtSecret: string;
   /** Allowed CORS origin(s) for the web app. */
   corsOrigin: string | string[];
+  /** Directory uploaded product images are written to and served from. */
+  uploadsDir: string;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface AppConfig {
  * error handler automatically, so controllers need no try/catch.
  */
 export function buildApp(config: AppConfig): Express {
-  const container = buildContainer(config.prisma, config.jwtSecret);
+  const container = buildContainer(config.prisma, config.jwtSecret, config.uploadsDir);
   const requireAuth = authenticate(container.tokenService, container.users);
 
   const app = express();
@@ -34,6 +36,10 @@ export function buildApp(config: AppConfig): Express {
   app.get('/health', (_req, res) => {
     res.json({ ok: true });
   });
+
+  // Serve uploaded product images. Matches the `url` LocalDiskStorage returns
+  // ("/uploads/<key>"). Static, immutable files: cache them aggressively.
+  app.use('/uploads', express.static(config.uploadsDir, { immutable: true, maxAge: '7d' }));
 
   app.use('/auth', authRoutes(container));
   app.use('/products', productRoutes(container, requireAuth));

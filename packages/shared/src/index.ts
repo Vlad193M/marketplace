@@ -3,6 +3,7 @@
 // the request contract.
 export * from './schemas/auth.js';
 export * from './schemas/product.js';
+export * from './schemas/productImage.js';
 export * from './schemas/cart.js';
 
 // Response DTO types — the shape of what the API returns. Shared so the web

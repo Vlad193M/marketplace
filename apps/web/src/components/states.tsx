@@ -13,6 +13,11 @@ export function ErrorState({ message }: { message: string }) {
   );
 }
 
-export function EmptyState({ message }: { message: string }) {
-  return <p className="state state--empty">{message}</p>;
+export function EmptyState({ message, children }: { message: string; children?: React.ReactNode }) {
+  return (
+    <div className="state state--empty">
+      <span>{message}</span>
+      {children}
+    </div>
+  );
 }

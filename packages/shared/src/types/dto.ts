@@ -29,6 +29,16 @@ export interface CategoryDto {
   name: string;
 }
 
+/** A single product image as returned by the API. `url` may be absolute (seed
+ * data) or app-relative (uploaded files, e.g. "/uploads/<key>"); the web client
+ * resolves it against the API origin. */
+export interface ProductImageDto {
+  id: string;
+  url: string;
+  position: number;
+  isCover: boolean;
+}
+
 export interface ProductDto {
   id: string;
   title: string;
@@ -40,6 +50,19 @@ export interface ProductDto {
   categoryId: string;
   /** The product's category, or null if it could not be resolved. */
   category: CategoryDto | null;
+  /** Images sorted by ascending position; empty when none uploaded. */
+  images: ProductImageDto[];
+  /** Convenience: the cover image's url, or null when the product has no images. */
+  coverImageUrl: string | null;
+}
+
+/** A page of catalog products plus the totals needed to render pagination. */
+export interface ProductListResponse {
+  items: ProductDto[];
+  /** Total products matching the filters, across all pages. */
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface CartItemDto {

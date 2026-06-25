@@ -18,5 +18,34 @@ services:
       timeout: 5s
       retries: 5
 
+  # Containerized API. For day-to-day local dev you can run just Postgres
+  # (`docker compose up -d postgres`) and start the API with `pnpm dev`. This
+  # service is the fully containerized path; uploaded images persist in the
+  # `marketplace-uploads` named volume across restarts.
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: marketplace-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-marketplace}:${POSTGRES_PASSWORD:-marketplace}@postgres:5432/${POSTGRES_DB:-marketplace}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-10}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      PORT: 3000
+      # Backed by the named volume below, so uploads survive container restarts.
+      UPLOADS_DIR: /app/apps/api/uploads
+    ports:
+      - '${API_PORT:-3000}:3000'
+    volumes:
+      - marketplace-uploads:/app/apps/api/uploads
+
 volumes:
   marketplace-pgdata:
+  # Persists uploaded product images outside the container lifecycle.
+  marketplace-uploads:

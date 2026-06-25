@@ -31,9 +31,10 @@ export function CheckoutPage() {
   if (confirmed) {
     return (
       <section className="confirmation">
-        <h1>Thank you!</h1>
+        <h1>Order placed</h1>
         <p className="state state--success">
-          Order <code>{confirmed.id}</code> placed for {formatPrice(confirmed.totalCents)}.
+          Order <code>{confirmed.id}</code> is confirmed for {formatPrice(confirmed.totalCents)}. A
+          receipt is in your orders.
         </p>
         <div className="confirmation__actions">
           <Link to="/orders" className="btn btn--primary">
@@ -57,10 +58,11 @@ export function CheckoutPage() {
     return (
       <section>
         <h1>Checkout</h1>
-        <EmptyState message="Your cart is empty — nothing to check out." />
-        <Link to="/" className="btn btn--primary">
-          Browse catalog
-        </Link>
+        <EmptyState message="Your cart is empty — nothing to check out yet.">
+          <Link to="/" className="btn btn--primary">
+            Browse catalog
+          </Link>
+        </EmptyState>
       </section>
     );
   }
@@ -73,27 +75,31 @@ export function CheckoutPage() {
           {error}
         </p>
       )}
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th>Quantity</th>
-            <th>Line total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.productId}>
-              <td>{productsById.get(item.productId)?.title ?? item.productId}</td>
-              <td>{item.quantity}</td>
-              <td>{formatPrice(item.lineTotalCents)}</td>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Quantity</th>
+              <th className="num">Line total</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={item.productId}>
+                <td>{productsById.get(item.productId)?.title ?? item.productId}</td>
+                <td>{item.quantity}</td>
+                <td className="num">{formatPrice(item.lineTotalCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <div className="cart__footer">
-        <strong className="cart__total">Total: {formatPrice(cart.data?.totalCents ?? 0)}</strong>
+        <strong className="cart__total">
+          Total <span className="num">{formatPrice(cart.data?.totalCents ?? 0)}</span>
+        </strong>
         <button
           type="button"
           className="btn btn--primary"

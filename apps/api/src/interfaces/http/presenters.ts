@@ -1,6 +1,14 @@
-import type { UserDto, ProductDto, CategoryDto, CartDto, OrderDto } from '@marketplace/shared';
+import type {
+  UserDto,
+  ProductDto,
+  ProductImageDto,
+  CategoryDto,
+  CartDto,
+  OrderDto,
+} from '@marketplace/shared';
 import type { User } from '../../domain/entities/User.js';
 import type { Product } from '../../domain/entities/Product.js';
+import type { ProductImage } from '../../domain/entities/ProductImage.js';
 import type { Category } from '../../domain/entities/Category.js';
 import type { Cart } from '../../domain/entities/Cart.js';
 import type { Order } from '../../domain/entities/Order.js';
@@ -26,7 +34,24 @@ export function toCategoryDto(category: Category): CategoryDto {
   };
 }
 
-export function toProductDto(product: Product, category?: Category | null): ProductDto {
+export function toProductImageDto(image: ProductImage): ProductImageDto {
+  return {
+    id: image.id,
+    url: image.url,
+    position: image.position,
+    isCover: image.isCover,
+  };
+}
+
+export function toProductDto(
+  product: Product,
+  category?: Category | null,
+  images: ProductImage[] = [],
+): ProductDto {
+  const sorted = [...images].sort((a, b) => a.position - b.position);
+  // Prefer the flagged cover; fall back to the first image so the catalog always
+  // has something to show when at least one image exists.
+  const cover = sorted.find((image) => image.isCover) ?? sorted[0] ?? null;
   return {
     id: product.id,
     title: product.title,
@@ -36,6 +61,8 @@ export function toProductDto(product: Product, category?: Category | null): Prod
     sellerId: product.sellerId,
     categoryId: product.categoryId,
     category: category ? toCategoryDto(category) : null,
+    images: sorted.map(toProductImageDto),
+    coverImageUrl: cover ? cover.url : null,
   };
 }
 

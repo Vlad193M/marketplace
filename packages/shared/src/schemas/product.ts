@@ -16,3 +16,52 @@ export type CreateProductInput = z.infer<typeof createProductSchema>;
 export const updateProductSchema = createProductSchema.partial();
 
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+
+/** Default number of products per catalog page. Shared so the schema default
+ * and the repositories agree on one value. */
+export const DEFAULT_PAGE_SIZE = 24;
+
+/** Maximum number of products a single page may request. */
+export const MAX_PAGE_SIZE = 100;
+
+/** Sort orders supported by the catalog listing. */
+export const productSortSchema = z.enum(['newest', 'priceAsc', 'priceDesc']);
+
+export type ProductSort = z.infer<typeof productSortSchema>;
+
+/** A boolean carried in a query string: only the literal strings "true"/"false"
+ * (or real booleans) are accepted. Avoids `z.coerce.boolean`, which maps any
+ * non-empty string — including "false" — to `true`. */
+const queryBoolean = z.preprocess(
+  (value) => (value === 'true' ? true : value === 'false' ? false : value),
+  z.boolean(),
+);
+
+/**
+ * Catalog search / filter / sort / pagination query. Every field is optional;
+ * the values arrive as strings from the URL, so numbers and booleans are
+ * coerced. Applied as `validateQuery` middleware on `GET /products` and reused
+ * by the web client to type the request.
+ */
+export const productQuerySchema = z
+  .object({
+    /** Free-text search over title + description (case-insensitive). */
+    q: z.string().trim().min(1).optional(),
+    categoryId: z.string().min(1).optional(),
+    minPriceCents: z.coerce.number().int().min(0).optional(),
+    maxPriceCents: z.coerce.number().int().min(0).optional(),
+    /** When true, only products with stock > 0 are returned. */
+    inStock: queryBoolean.optional(),
+    sortBy: productSortSchema.default('newest'),
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
+  })
+  .refine(
+    (query) =>
+      query.minPriceCents === undefined ||
+      query.maxPriceCents === undefined ||
+      query.minPriceCents <= query.maxPriceCents,
+    { message: 'minPriceCents must not exceed maxPriceCents', path: ['minPriceCents'] },
+  );
+
+export type ProductQuery = z.infer<typeof productQuerySchema>;

@@ -1,8 +1,11 @@
+import { DEFAULT_PAGE_SIZE } from '@marketplace/shared';
 import type {
   IProductRepository,
   ProductListFilter,
+  PaginatedProducts,
 } from '../../application/ports/IProductRepository.js';
 import { Product } from '../../domain/entities/Product.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaClientLike } from '../prisma.js';
 
 interface ProductRow {
@@ -27,6 +30,46 @@ function toDomain(row: ProductRow): Product {
   });
 }
 
+/** Translates a catalog filter into a Prisma `where` clause. */
+function buildWhere(filter: ProductListFilter): Prisma.ProductWhereInput {
+  const where: Prisma.ProductWhereInput = {};
+
+  if (filter.categoryId) {
+    where.categoryId = filter.categoryId;
+  }
+  if (filter.minPriceCents !== undefined || filter.maxPriceCents !== undefined) {
+    where.priceCents = {
+      ...(filter.minPriceCents !== undefined ? { gte: filter.minPriceCents } : {}),
+      ...(filter.maxPriceCents !== undefined ? { lte: filter.maxPriceCents } : {}),
+    };
+  }
+  if (filter.inStock) {
+    where.stock = { gt: 0 };
+  }
+  if (filter.q) {
+    // Case-insensitive substring match across title and description.
+    where.OR = [
+      { title: { contains: filter.q, mode: 'insensitive' } },
+      { description: { contains: filter.q, mode: 'insensitive' } },
+    ];
+  }
+
+  return where;
+}
+
+/** Translates the sort option into a Prisma `orderBy` clause. */
+function buildOrderBy(filter: ProductListFilter): Prisma.ProductOrderByWithRelationInput {
+  switch (filter.sortBy) {
+    case 'priceAsc':
+      return { priceCents: 'asc' };
+    case 'priceDesc':
+      return { priceCents: 'desc' };
+    case 'newest':
+    default:
+      return { createdAt: 'desc' };
+  }
+}
+
 /** Prisma-backed IProductRepository. */
 export class PrismaProductRepository implements IProductRepository {
   constructor(private readonly db: PrismaClientLike) {}
@@ -36,12 +79,23 @@ export class PrismaProductRepository implements IProductRepository {
     return row ? toDomain(row) : null;
   }
 
-  async list(filter?: ProductListFilter): Promise<Product[]> {
-    const rows = await this.db.product.findMany({
-      where: filter?.categoryId ? { categoryId: filter.categoryId } : undefined,
-      orderBy: { createdAt: 'desc' },
-    });
-    return rows.map(toDomain);
+  async list(filter: ProductListFilter = {}): Promise<PaginatedProducts> {
+    const page = filter.page ?? 1;
+    const pageSize = filter.pageSize ?? DEFAULT_PAGE_SIZE;
+    const where = buildWhere(filter);
+
+    // total (for pagination) and the page itself, in one round trip.
+    const [total, rows] = await Promise.all([
+      this.db.product.count({ where }),
+      this.db.product.findMany({
+        where,
+        orderBy: buildOrderBy(filter),
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
+    return { items: rows.map(toDomain), total, page, pageSize };
   }
 
   async save(product: Product): Promise<void> {

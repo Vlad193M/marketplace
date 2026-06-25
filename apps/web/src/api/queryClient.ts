@@ -12,9 +12,11 @@ export const queryClient = new QueryClient({
   },
 });
 
-/** Centralized query keys so hooks and invalidations stay in sync. */
+/** Centralized query keys so hooks and invalidations stay in sync. The catalog
+ * key carries the full filter set, so every distinct search/filter/sort/page
+ * combination is cached independently. */
 export const queryKeys = {
-  products: (categoryId?: string) => ['products', { categoryId: categoryId ?? null }] as const,
+  products: (filters?: Record<string, unknown>) => ['products', filters ?? {}] as const,
   product: (id: string) => ['product', id] as const,
   categories: ['categories'] as const,
   cart: ['cart'] as const,

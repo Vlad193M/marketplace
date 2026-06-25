@@ -185,21 +185,26 @@ or **Bob** to manage products in the seller dashboard.
 Base URL: `http://localhost:3000`. Request bodies are JSON; authenticated
 requests send `Authorization: Bearer <token>`.
 
-| Method | Path                     | Auth / role        | Description                                  |
-| ------ | ------------------------ | ------------------ | -------------------------------------------- |
-| GET    | `/health`                | public             | Liveness check `{ ok: true }`                |
-| POST   | `/auth/register`         | public             | Register → `{ token, user }` (201)           |
-| POST   | `/auth/login`            | public             | Log in → `{ token, user }`                   |
-| GET    | `/products`              | public             | List products; `?categoryId=` filter         |
-| POST   | `/products`              | **SELLER**         | Create a product (201)                       |
-| PUT    | `/products/:id`          | **SELLER** (owner) | Update own product                           |
-| DELETE | `/products/:id`          | **SELLER** (owner) | Delete own product (204)                     |
-| GET    | `/categories`            | public             | List categories `[{ id, name }]`             |
-| GET    | `/cart`                  | authenticated      | Get the current user's cart                  |
-| POST   | `/cart/items`            | authenticated      | Add an item to the cart (201)                |
-| PATCH  | `/cart/items/:productId` | authenticated      | Change quantity (`0` removes the item)       |
-| POST   | `/orders`                | authenticated      | Checkout: place an order from the cart (201) |
-| GET    | `/orders`                | authenticated      | List the caller's own orders                 |
+| Method | Path                                  | Auth / role        | Description                                          |
+| ------ | ------------------------------------- | ------------------ | ---------------------------------------------------- |
+| GET    | `/health`                             | public             | Liveness check `{ ok: true }`                        |
+| POST   | `/auth/register`                      | public             | Register → `{ token, user }` (201)                   |
+| POST   | `/auth/login`                         | public             | Log in → `{ token, user }`                           |
+| GET    | `/products`                           | public             | List products; `?categoryId=` filter                 |
+| POST   | `/products`                           | **SELLER**         | Create a product (201)                               |
+| PUT    | `/products/:id`                       | **SELLER** (owner) | Update own product                                   |
+| DELETE | `/products/:id`                       | **SELLER** (owner) | Delete own product (204)                             |
+| POST   | `/products/:id/images`                | **SELLER** (owner) | Upload one or more images (multipart `images`) (201) |
+| PATCH  | `/products/:id/images/reorder`        | **SELLER** (owner) | Reorder images (`{ imageIds: [...] }`)               |
+| PATCH  | `/products/:id/images/:imageId/cover` | **SELLER** (owner) | Set the cover image                                  |
+| DELETE | `/products/:id/images/:imageId`       | **SELLER** (owner) | Delete an image                                      |
+| GET    | `/uploads/:key`                       | public             | Serves an uploaded image file                        |
+| GET    | `/categories`                         | public             | List categories `[{ id, name }]`                     |
+| GET    | `/cart`                               | authenticated      | Get the current user's cart                          |
+| POST   | `/cart/items`                         | authenticated      | Add an item to the cart (201)                        |
+| PATCH  | `/cart/items/:productId`              | authenticated      | Change quantity (`0` removes the item)               |
+| POST   | `/orders`                             | authenticated      | Checkout: place an order from the cart (201)         |
+| GET    | `/orders`                             | authenticated      | List the caller's own orders                         |
 
 Ownership (a seller may only modify their own products) and "buyers see only
 their own orders" are enforced inside the use-cases, not in the controllers.
@@ -208,17 +213,36 @@ their own orders" are enforced inside the use-cases, not in the controllers.
 
 Domain errors are translated centrally by the `errorHandler` middleware:
 
-| Error                                                           | Status |
-| --------------------------------------------------------------- | ------ |
-| `ValidationError` / Zod `ZodError`                              | 400    |
-| `UnauthorizedError` / `InvalidCredentialsError`                 | 401    |
-| `ForbiddenError`                                                | 403    |
-| `ProductNotFoundError`                                          | 404    |
-| `OutOfStockError` / `EmptyCartError` / `EmailAlreadyInUseError` | 409    |
-| anything else (unexpected)                                      | 500    |
+| Error                                                                                  | Status |
+| -------------------------------------------------------------------------------------- | ------ |
+| `ValidationError` / Zod `ZodError`                                                     | 400    |
+| `UnauthorizedError` / `InvalidCredentialsError`                                        | 401    |
+| `ForbiddenError`                                                                       | 403    |
+| `ProductNotFoundError` / `ProductImageNotFoundError`                                   | 404    |
+| `OutOfStockError` / `EmptyCartError` / `EmailAlreadyInUseError` / `TooManyImagesError` | 409    |
+| `FileTooLargeError`                                                                    | 413    |
+| anything else (unexpected)                                                             | 500    |
 
 Error responses have the shape `{ "error": string, "message": string }`, with an
 extra `details: [{ path, message }]` array for validation failures.
+
+## Image uploads
+
+Sellers attach photos to their products (multiple per product, one cover).
+Files are stored on **local disk** through a `FileStorage` port in the
+application layer — the domain and use-cases never touch the filesystem or
+`multer`, so the backing store can later be swapped for S3/MinIO by writing a new
+adapter against the same port (no domain/application changes).
+
+- **Rules** (enforced server-side, re-checked in the browser for fast feedback):
+  up to **8 images** per product, types **JPEG/PNG/WebP**, max **5 MB** each.
+  Exactly one cover; deleting the cover promotes the next image.
+- **Where files live:** `UPLOADS_DIR` (default `apps/api/uploads`, gitignored).
+  They are served read-only under `GET /uploads/:key`. Uploaded image urls are
+  app-relative; the web client resolves them against `VITE_API_URL`.
+- **Persistence in Docker:** the `api` service mounts the `marketplace-uploads`
+  named volume at `UPLOADS_DIR`, so uploads survive container restarts. Multipart
+  parsing uses `multer` (memory storage) in the controller layer only.
 
 ## Project plan
 

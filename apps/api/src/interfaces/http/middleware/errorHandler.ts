@@ -6,6 +6,9 @@ import {
   EmptyCartError,
   OutOfStockError,
   ProductNotFoundError,
+  ProductImageNotFoundError,
+  FileTooLargeError,
+  TooManyImagesError,
   EmailAlreadyInUseError,
   InvalidCredentialsError,
   UnauthorizedError,
@@ -16,23 +19,28 @@ import {
  *   ValidationError / ZodError                       -> 400
  *   UnauthorizedError / InvalidCredentialsError      -> 401
  *   ForbiddenError                                   -> 403
- *   ProductNotFoundError                             -> 404
+ *   ProductNotFoundError / ProductImageNotFoundError -> 404
  *   OutOfStockError / EmptyCartError /
- *     EmailAlreadyInUseError (conflicts)             -> 409
+ *     EmailAlreadyInUseError / TooManyImagesError    -> 409
+ *   FileTooLargeError                                -> 413
  *   anything else                                    -> 500
  */
 function statusFor(error: unknown): number {
   if (error instanceof ValidationError) return 400;
   if (error instanceof UnauthorizedError || error instanceof InvalidCredentialsError) return 401;
   if (error instanceof ForbiddenError) return 403;
-  if (error instanceof ProductNotFoundError) return 404;
+  if (error instanceof ProductNotFoundError || error instanceof ProductImageNotFoundError) {
+    return 404;
+  }
   if (
     error instanceof OutOfStockError ||
     error instanceof EmptyCartError ||
-    error instanceof EmailAlreadyInUseError
+    error instanceof EmailAlreadyInUseError ||
+    error instanceof TooManyImagesError
   ) {
     return 409;
   }
+  if (error instanceof FileTooLargeError) return 413;
   return 500;
 }
 
